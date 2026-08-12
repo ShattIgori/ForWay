@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% block title %}События — ForWay{% endblock %}
+{% block page_title %}События{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'event_create' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Создать событие</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .calendar { background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); overflow: hidden; }
+    .calendar-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 3px solid var(--border); background: var(--bg-secondary); }
+    .calendar-header h3 { font-size: 1rem; font-weight: 800; }
+    .calendar-nav { display: flex; gap: 8px; }
+    .calendar-nav button { width: 36px; height: 36px; background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-md); cursor: pointer; font-weight: 900; transition: var(--transition); display: flex; align-items: center; justify-content: center; }
+    .calendar-nav button:hover { background: var(--accent); transform: translate(-1px, -1px); box-shadow: 2px 2px 0px 0px var(--border); }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+    .calendar-day-header { padding: 10px; text-align: center; font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); border-bottom: 2px solid var(--border); background: var(--bg-secondary); }
+    .calendar-day { min-height: 80px; padding: 8px; border: 1px solid var(--border-light); position: relative; transition: var(--transition); }
+    .calendar-day:hover { background: var(--bg-secondary); }
+    .calendar-day.today { background: rgba(46, 204, 113, 0.1); }
+    .calendar-day.other-month { opacity: 0.4; }
+    .calendar-day-number { font-size: 0.8rem; font-weight: 700; color: var(--text-main); margin-bottom: 4px; }
+    .calendar-day.today .calendar-day-number { background: var(--primary); color: var(--text-main); width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--border); }
+    .calendar-event { font-size: 0.6rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; margin-bottom: 2px; border: 1px solid var(--border); cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .calendar-event.community-1 { background: var(--accent); color: var(--text-main); }
+    .calendar-event.community-2 { background: var(--primary); color: var(--text-main); }
+    .calendar-event.community-3 { background: var(--warning); color: var(--text-main); }
+    .calendar-event.community-default { background: var(--bg-tertiary); color: var(--text-main); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+    <!-- Календарь -->
+    <div class="calendar">
+        <div class="calendar-header">
+            <div class="calendar-nav">
+                <button onclick="changeMonth(-1)"><i class="fas fa-chevron-left"></i></button>
+            </div>
+            <h3 id="calendarTitle"></h3>
+            <div class="calendar-nav">
+                <button onclick="changeMonth(1)"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+
+    <!-- Список событий -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Все события</div>
+        </div>
+        {% if events %}
+        <div style="display:flex;flex-direction:column;gap:10px;max-height:500px;overflow-y:auto;">
+            {% for event in events %}
+            <div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg-secondary);border-radius:var(--radius-md);border:2px solid var(--border);">
+                <div style="width:48px;height:48px;background:var(--accent);border:3px solid var(--border);border-radius:var(--radius-md);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;box-shadow:2px 2px 0px 0px var(--border);">
+                    <span style="font-size:0.875rem;font-weight:900;color:var(--text-main);line-height:1;">{{ event.date_time|date:"d" }}</span>
+                    <span style="font-size:0.55rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">{{ event.date_time|date:"M" }}</span>
+                </div>
+                <div style="flex:1;">
+                    <div style="font-size:0.875rem;font-weight:700;">{{ event.title }}</div>
+                    <div style="font-size:0.75rem;color:var(--primary-dark);font-weight:600;">{{ event.community.name }}</div>
+                    <div style="font-size:0.7rem;color:var(--text-muted);font-weight:600;">{{ event.date_time|date:"H:i" }}{% if event.location %} · {{ event.location }}{% endif %}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📅</div>
+            <div class="empty-state-title">Нет событий</div>
+            <div class="empty-state-description">Создайте первое событие</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- События внизу -->
+{% if events %}
+<div class="card" style="margin-top:20px;">
+    <div class="card-header">
+        <div class="card-title">Все события</div>
+        <a href="{% url 'event_create' %}" class="btn btn-secondary btn-sm"><i class="fas fa-plus"></i> Добавить</a>
+    </div>
+    <div class="grid-3">
+        {% for event in events %}
+        <div style="background:var(--bg-secondary);border-radius:var(--radius-lg);padding:16px;border:3px solid var(--border);box-shadow:var(--shadow-hard);">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                <div style="width:44px;height:44px;background:var(--accent);border:3px solid var(--border);border-radius:var(--radius-md);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;box-shadow:2px 2px 0px 0px var(--border);">
+                    <span style="font-size:0.875rem;font-weight:900;color:var(--text-main);line-height:1;">{{ event.date_time|date:"d" }}</span>
+                    <span style="font-size:0.6rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">{{ event.date_time|date:"M" }}</span>
+                </div>
+                <div>
+                    <div style="font-size:0.875rem;font-weight:700;">{{ event.title }}</div>
+                    {% if event.location %}<div style="font-size:0.75rem;color:var(--text-muted);font-weight:600;"><i class="fas fa-map-marker-alt" style="margin-right:4px;"></i>{{ event.location }}</div>{% endif %}
+                </div>
+            </div>
+            <div style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">{{ event.description|truncatechars:80 }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const EVENTS = [
+    {% for event in events %}
+    {
+        title: "{{ event.title|escapejs }}",
+        date: "{{ event.date_time|date:'Y-m-d' }}",
+        time: "{{ event.date_time|date:'H:i' }}",
+        community: "{{ event.community.name|escapejs }}",
+        location: "{{ event.location|escapejs }}",
+    },
+    {% endfor %}
+];
+
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const dayNames = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+
+function renderCalendar() {
+    const grid = document.getElementById('calendarGrid');
+    const title = document.getElementById('calendarTitle');
+    title.textContent = `${monthNames[currentMonth]} ${currentYear}`;
+    
+    let html = '';
+    dayNames.forEach(d => { html += `<div class="calendar-day-header">${d}</div>`; });
+    
+    const firstDay = new Date(currentYear, currentMonth, 1);
+    let startDay = firstDay.getDay() - 1;
+    if (startDay < 0) startDay = 6;
+    
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
+    const today = new Date();
+    
+    // Prev month days
+    for (let i = startDay - 1; i >= 0; i--) {
+        const day = daysInPrevMonth - i;
+        html += `<div class="calendar-day other-month"><div class="calendar-day-number">${day}</div></div>`;
+    }
+    
+    // Current month days
+    for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const isToday = today.getFullYear() === currentYear && today.getMonth() === currentMonth && today.getDate() === d;
+        const dayEvents = EVENTS.filter(e => e.date === dateStr);
+        
+        html += `<div class="calendar-day${isToday ? ' today' : ''}">`;
+        html += `<div class="calendar-day-number">${d}</div>`;
+        dayEvents.forEach((e, i) => {
+            html += `<div class="calendar-event community-default" title="${e.title} — ${e.time}">${e.time} ${e.title}</div>`;
+        });
+        html += '</div>';
+    }
+    
+    // Next month days
+    const totalCells = startDay + daysInMonth;
+    const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+    for (let i = 1; i <= remaining; i++) {
+        html += `<div class="calendar-day other-month"><div class="calendar-day-number">${i}</div></div>`;
+    }
+    
+    grid.innerHTML = html;
+}
+
+function changeMonth(delta) {
+    currentMonth += delta;
+    if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+    if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+    renderCalendar();
+}
+
+renderCalendar();
+</script>
+{% endblock %}

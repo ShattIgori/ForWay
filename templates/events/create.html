@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Создать событие — ForWay{% endblock %}
+{% block page_title %}Создать событие{% endblock %}
+{% block content %}
+<div style="max-width:560px;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Новое событие</div>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label">Название события</label>
+                <input type="text" name="title" class="form-control" placeholder="Например: Встреча команды" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Описание</label>
+                <textarea name="description" class="form-control" placeholder="Опишите событие..." rows="3" required></textarea>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Сообщество</label>
+                    <select name="community_id" class="form-control" required>
+                        {% for c in communities %}
+                        <option value="{{ c.pk }}">{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Дата и время</label>
+                    <input type="datetime-local" name="date_time" class="form-control" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Место проведения (необязательно)</label>
+                <input type="text" name="location" class="form-control" placeholder="Например: Конференц-зал А, ул. Ленина 10">
+            </div>
+            <div style="display:flex;gap:12px;">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-calendar-plus"></i> Создать</button>
+                <a href="{% url 'events_list' %}" class="btn btn-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

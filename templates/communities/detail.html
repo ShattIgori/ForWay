@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% block title %}{{ community.name }} — ForWay{% endblock %}
+{% block page_title %}{{ community.name }}{% endblock %}
+{% block topbar_actions %}
+{% if is_member %}
+<a href="{% url 'project_create' community.pk %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Новый проект</a>
+<a href="{% url 'community_leave' community.pk %}" class="btn btn-danger btn-sm"><i class="fas fa-sign-out-alt"></i> Покинуть</a>
+{% else %}
+<a href="{% url 'community_join' community.pk %}" class="btn btn-primary btn-sm"><i class="fas fa-sign-in-alt"></i> Вступить</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Заголовок сообщества -->
+<div class="card" style="margin-bottom:20px;background:linear-gradient(135deg,var(--accent),var(--bg-secondary));">
+    <div style="display:flex;align-items:center;gap:16px;">
+        <div style="width:56px;height:56px;border-radius:var(--radius-lg);background:var(--bg-card);border:3px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:900;color:var(--text-main);flex-shrink:0;transform:rotate(3deg);box-shadow:var(--shadow-hard);">{{ community.name|first|upper }}</div>
+        <div style="flex:1;">
+            <div style="font-size:1.25rem;font-weight:900;">{{ community.name }}</div>
+            <div style="color:var(--text-muted);font-size:0.875rem;margin-top:4px;font-weight:600;">{{ community.description }}</div>
+        </div>
+        <div style="display:flex;gap:20px;text-align:center;">
+            <div><div style="font-size:1.5rem;font-weight:900;color:var(--text-main);">{{ community.members.count }}</div><div style="font-size:0.65rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;">участников</div></div>
+            <div><div style="font-size:1.5rem;font-weight:900;color:var(--text-main);">{{ projects|length }}</div><div style="font-size:0.65rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;">проектов</div></div>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <!-- Проекты -->
+    <div>
+        <div class="card" style="margin-bottom:20px;">
+            <div class="card-header">
+                <div class="card-title">Проекты</div>
+                {% if is_member %}
+                <a href="{% url 'project_create' community.pk %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i></a>
+                {% endif %}
+            </div>
+            {% if projects %}
+            <div style="display:flex;flex-direction:column;gap:10px;">
+                {% for project in projects %}
+                <a href="{% url 'project_detail' project.pk %}" style="text-decoration:none;">
+                    <div style="display:flex;align-items:center;gap:12px;padding:14px;background:var(--bg-secondary);border-radius:var(--radius-md);border:3px solid var(--border);transition:var(--transition);box-shadow:2px 2px 0px 0px var(--border);" onmouseover="this.style.transform='translate(-2px,-2px)';this.style.boxShadow='4px 4px 0px 0px var(--border)'" onmouseout="this.style.transform='translate(0,0)';this.style.boxShadow='2px 2px 0px 0px var(--border)'">
+                        <div style="width:36px;height:36px;border-radius:var(--radius-md);background:var(--accent);border:3px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-main);flex-shrink:0;font-weight:900;"><i class="fas fa-folder"></i></div>
+                        <div style="flex:1;">
+                            <div style="font-size:0.875rem;font-weight:700;color:var(--text-main);">{{ project.name }}</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">{{ project.tasks.count }} задач</div>
+                        </div>
+                        <i class="fas fa-chevron-right" style="color:var(--text-muted);font-size:0.75rem;"></i>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">📂</div>
+                <div class="empty-state-title">Нет проектов</div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Участники -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Участники</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                {% for member in community.members.all %}
+                <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg-secondary);border-radius:var(--radius-md);border:2px solid var(--border);">
+                    <div style="width:32px;height:32px;border-radius:50%;background:var(--primary);border:3px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:900;color:var(--text-main);">{{ member.username|first|upper }}</div>
+                    <div style="flex:1;">
+                        <div style="font-size:0.875rem;font-weight:700;">{{ member.username }}</div>
+                    </div>
+                    {% if member == community.owner %}<span style="font-size:0.75rem;color:var(--primary-dark);font-weight:800;">👑</span>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Чат -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Чат сообщества</div>
+        </div>
+        <div class="chat-container">
+            <div class="chat-messages" id="chatMessages">
+                {% for msg in messages %}
+                <div class="chat-msg {% if msg.sender == request.user %}mine{% endif %}">
+                    <div class="chat-msg-avatar">{{ msg.sender.username|first|upper }}</div>
+                    <div class="chat-msg-content">
+                        {% if msg.sender != request.user %}<div class="chat-msg-sender">{{ msg.sender.username }}</div>{% endif %}
+                        <div class="chat-msg-text">{{ msg.text }}</div>
+                        <div class="chat-msg-time">{{ msg.created_at|date:"d.m.Y H:i" }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% if is_member %}
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" class="form-control chat-input" placeholder="Написать сообщение..." autocomplete="off">
+                <button class="btn btn-primary" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+            </div>
+            {% else %}
+            <div style="padding:16px;text-align:center;color:var(--text-muted);font-size:0.875rem;font-weight:600;">Вступите в сообщество, чтобы писать в чат</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- События -->
+{% if events %}
+<div class="card" style="margin-top:20px;">
+    <div class="card-header">
+        <div class="card-title">Предстоящие события</div>
+        <a href="{% url 'event_create' %}" class="btn btn-secondary btn-sm"><i class="fas fa-plus"></i> Добавить</a>
+    </div>
+    <div class="grid-3">
+        {% for event in events %}
+        <div style="background:var(--bg-secondary);border-radius:var(--radius-lg);padding:16px;border:3px solid var(--border);box-shadow:var(--shadow-hard);">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                <div style="width:44px;height:44px;background:var(--accent);border:3px solid var(--border);border-radius:var(--radius-md);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;box-shadow:2px 2px 0px 0px var(--border);">
+                    <span style="font-size:0.875rem;font-weight:900;color:var(--text-main);line-height:1;">{{ event.date_time|date:"d" }}</span>
+                    <span style="font-size:0.6rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">{{ event.date_time|date:"M" }}</span>
+                </div>
+                <div>
+                    <div style="font-size:0.875rem;font-weight:700;">{{ event.title }}</div>
+                    {% if event.location %}<div style="font-size:0.75rem;color:var(--text-muted);font-weight:600;"><i class="fas fa-map-marker-alt" style="margin-right:4px;"></i>{{ event.location }}</div>{% endif %}
+                </div>
+            </div>
+            <div style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">{{ event.description|truncatechars:80 }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const COMMUNITY_PK = {{ community.pk }};
+let lastMsgId = {% if messages %}{{ messages|last|default:0 }}{% else %}0{% endif %};
+
+const chatMessages = document.getElementById('chatMessages');
+if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
+
+function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+    
+    const formData = new FormData();
+    formData.append('text', text);
+    formData.append('csrfmiddlewaretoken', CSRF_TOKEN);
+    
+    fetch(`/api/communities/${COMMUNITY_PK}/chat/send/`, {
+        method: 'POST',
+        body: formData,
+    })
+    .then(r => r.json())
+    .then(msg => {
+        appendMessage(msg, true);
+        input.value = '';
+        lastMsgId = msg.id;
+    });
+}
+
+function appendMessage(msg, isMine) {
+    const div = document.createElement('div');
+    div.className = `chat-msg ${isMine ? 'mine' : ''}`;
+    div.innerHTML = `
+        <div class="chat-msg-avatar">${msg.sender[0].toUpperCase()}</div>
+        <div class="chat-msg-content">
+            ${!isMine ? `<div class="chat-msg-sender">${msg.sender}</div>` : ''}
+            <div class="chat-msg-text">${msg.text}</div>
+            <div class="chat-msg-time">${msg.created_at}</div>
+        </div>
+    `;
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+setInterval(() => {
+    fetch(`/api/communities/${COMMUNITY_PK}/chat/messages/?since_id=${lastMsgId}`)
+    .then(r => r.json())
+    .then(data => {
+        data.messages.forEach(msg => {
+            appendMessage(msg, msg.is_mine);
+            lastMsgId = msg.id;
+        });
+    });
+}, 3000);
+
+document.getElementById('chatInput') && document.getElementById('chatInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') sendMessage();
+});
+</script>
+{% endblock %}

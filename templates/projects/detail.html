@@ -1,0 +1,339 @@
+{% extends 'base.html' %}
+{% block title %}{{ project.name }} — ForWay{% endblock %}
+{% block page_title %}{{ project.name }}{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'community_detail' project.community.pk %}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> {{ project.community.name }}</a>
+<button class="btn btn-primary btn-sm" onclick="openCreateTask()"><i class="fas fa-plus"></i> Новая задача</button>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:16px;display:flex;align-items:center;gap:12px;">
+    <div style="font-size:0.875rem;color:var(--text-muted);font-weight:600;">{{ project.description }}</div>
+</div>
+
+<!-- Kanban Board -->
+<div class="kanban-board">
+    <!-- To Do -->
+    <div class="kanban-col" id="col-todo" ondragover="event.preventDefault()" ondrop="dropTask(event,'todo')">
+        <div class="kanban-col-header">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <div style="width:10px;height:10px;border-radius:50%;background:var(--text-muted);border:2px solid var(--border);"></div>
+                <span class="kanban-col-title">To Do</span>
+            </div>
+            <span class="kanban-count" id="count-todo">{{ tasks_todo|length }}</span>
+        </div>
+        <div id="tasks-todo">
+            {% for task in tasks_todo %}
+            <div class="task-card priority-{{ task.priority }}" id="task-{{ task.id }}" draggable="true" ondragstart="dragTask(event,{{ task.id }})" onclick="openTaskDetail({{ task.id }})">
+                <div class="task-card-title">{{ task.title }}</div>
+                <div class="task-card-meta">
+                    <span class="badge badge-{{ task.priority }}">
+                        {% if task.priority == 'high' %}Высокий{% elif task.priority == 'medium' %}Средний{% else %}Низкий{% endif %}
+                    </span>
+                    {% if task.assignee %}
+                    <span class="task-card-assignee"><i class="fas fa-user" style="margin-right:4px;"></i>{{ task.assignee.username }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- In Progress -->
+    <div class="kanban-col" id="col-in_progress" ondragover="event.preventDefault()" ondrop="dropTask(event,'in_progress')">
+        <div class="kanban-col-header">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <div style="width:10px;height:10px;border-radius:50%;background:#0ea5e9;border:2px solid var(--border);"></div>
+                <span class="kanban-col-title">In Progress</span>
+            </div>
+            <span class="kanban-count" id="count-in_progress">{{ tasks_in_progress|length }}</span>
+        </div>
+        <div id="tasks-in_progress">
+            {% for task in tasks_in_progress %}
+            <div class="task-card priority-{{ task.priority }}" id="task-{{ task.id }}" draggable="true" ondragstart="dragTask(event,{{ task.id }})" onclick="openTaskDetail({{ task.id }})">
+                <div class="task-card-title">{{ task.title }}</div>
+                <div class="task-card-meta">
+                    <span class="badge badge-{{ task.priority }}">
+                        {% if task.priority == 'high' %}Высокий{% elif task.priority == 'medium' %}Средний{% else %}Низкий{% endif %}
+                    </span>
+                    {% if task.assignee %}
+                    <span class="task-card-assignee"><i class="fas fa-user" style="margin-right:4px;"></i>{{ task.assignee.username }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Done -->
+    <div class="kanban-col" id="col-done" ondragover="event.preventDefault()" ondrop="dropTask(event,'done')">
+        <div class="kanban-col-header">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <div style="width:10px;height:10px;border-radius:50%;background:var(--primary);border:2px solid var(--border);"></div>
+                <span class="kanban-col-title">Done</span>
+            </div>
+            <span class="kanban-count" id="count-done">{{ tasks_done|length }}</span>
+        </div>
+        <div id="tasks-done">
+            {% for task in tasks_done %}
+            <div class="task-card priority-{{ task.priority }}" id="task-{{ task.id }}" draggable="true" ondragstart="dragTask(event,{{ task.id }})" onclick="openTaskDetail({{ task.id }})">
+                <div class="task-card-title" style="text-decoration:line-through;opacity:0.6;">{{ task.title }}</div>
+                <div class="task-card-meta">
+                    <span class="badge badge-done">Готово</span>
+                    {% if task.assignee %}
+                    <span class="task-card-assignee"><i class="fas fa-user" style="margin-right:4px;"></i>{{ task.assignee.username }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Create Task Modal -->
+<div class="modal-overlay" id="createTaskModal">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title">Новая задача</div>
+            <button class="modal-close" onclick="closeModal('createTaskModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Название</label>
+            <input type="text" id="newTaskTitle" class="form-control" placeholder="Название задачи">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Описание</label>
+            <textarea id="newTaskDesc" class="form-control" placeholder="Описание задачи..."></textarea>
+        </div>
+        <div class="grid-2">
+            <div class="form-group">
+                <label class="form-label">Приоритет</label>
+                <select id="newTaskPriority" class="form-control">
+                    <option value="high">Высокий</option>
+                    <option value="medium" selected>Средний</option>
+                    <option value="low">Низкий</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Исполнитель</label>
+                <select id="newTaskAssignee" class="form-control">
+                    <option value="">Не назначен</option>
+                    {% for member in members %}
+                    <option value="{{ member.id }}">{{ member.username }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;">
+            <button class="btn btn-primary" onclick="createTask()"><i class="fas fa-plus"></i> Создать</button>
+            <button class="btn btn-secondary" onclick="closeModal('createTaskModal')">Отмена</button>
+        </div>
+    </div>
+</div>
+
+<!-- Task Detail Modal -->
+<div class="modal-overlay" id="taskDetailModal">
+    <div class="modal" style="max-width:600px;">
+        <div class="modal-header">
+            <div class="modal-title" id="detailTaskTitle">Задача</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn btn-danger btn-sm" onclick="deleteTask()"><i class="fas fa-trash"></i></button>
+                <button class="modal-close" onclick="closeModal('taskDetailModal')"><i class="fas fa-times"></i></button>
+            </div>
+        </div>
+        <div id="detailTaskBody">
+            <!-- filled by JS -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const PROJECT_ID = {{ project.pk }};
+let currentTaskId = null;
+
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function openCreateTask() { openModal('createTaskModal'); }
+
+function createTask() {
+    const title = document.getElementById('newTaskTitle').value.trim();
+    if (!title) return alert('Введите название задачи');
+    
+    fetch('/api/tasks/create/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN},
+        body: JSON.stringify({
+            title,
+            description: document.getElementById('newTaskDesc').value,
+            priority: document.getElementById('newTaskPriority').value,
+            assignee_id: document.getElementById('newTaskAssignee').value || null,
+            project_id: PROJECT_ID,
+            status: 'todo',
+        })
+    })
+    .then(r => r.json())
+    .then(task => {
+        addTaskCard(task, 'todo');
+        closeModal('createTaskModal');
+        document.getElementById('newTaskTitle').value = '';
+        document.getElementById('newTaskDesc').value = '';
+    });
+}
+
+function addTaskCard(task, status) {
+    const container = document.getElementById(`tasks-${status}`);
+    const div = document.createElement('div');
+    div.className = `task-card priority-${task.priority}`;
+    div.id = `task-${task.id}`;
+    div.draggable = true;
+    div.setAttribute('ondragstart', `dragTask(event,${task.id})`);
+    div.setAttribute('onclick', `openTaskDetail(${task.id})`);
+    const pLabel = task.priority === 'high' ? 'Высокий' : task.priority === 'medium' ? 'Средний' : 'Низкий';
+    div.innerHTML = `
+        <div class="task-card-title">${task.title}</div>
+        <div class="task-card-meta">
+            <span class="badge badge-${task.priority}">${pLabel}</span>
+            ${task.assignee ? `<span class="task-card-assignee"><i class="fas fa-user" style="margin-right:4px;"></i>${task.assignee}</span>` : ''}
+        </div>
+    `;
+    container.appendChild(div);
+    updateCount(status);
+}
+
+function openTaskDetail(taskId) {
+    currentTaskId = taskId;
+    fetch(`/api/tasks/${taskId}/`)
+    .then(r => r.json())
+    .then(task => {
+        document.getElementById('detailTaskTitle').textContent = task.title;
+        const pLabel = task.priority === 'high' ? 'Высокий' : task.priority === 'medium' ? 'Средний' : 'Низкий';
+        const sLabel = task.status === 'todo' ? 'To Do' : task.status === 'in_progress' ? 'In Progress' : 'Done';
+        document.getElementById('detailTaskBody').innerHTML = `
+            <div style="margin-bottom:16px;">
+                <div style="font-size:0.75rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">Описание</div>
+                <div style="font-size:0.875rem;font-weight:500;">${task.description || '<span style="color:var(--text-muted)">Нет описания</span>'}</div>
+            </div>
+            <div style="display:flex;gap:12px;margin-bottom:20px;">
+                <span class="badge badge-${task.priority}">${pLabel}</span>
+                <span class="badge badge-${task.status}">${sLabel}</span>
+                ${task.assignee ? `<span style="font-size:0.875rem;color:var(--text-muted);font-weight:600;"><i class="fas fa-user" style="margin-right:4px;"></i>${task.assignee}</span>` : ''}
+            </div>
+            <div style="margin-bottom:16px;">
+                <div style="font-size:0.75rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Изменить статус</div>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn btn-secondary btn-sm" onclick="updateStatus('todo')">To Do</button>
+                    <button class="btn btn-secondary btn-sm" onclick="updateStatus('in_progress')">In Progress</button>
+                    <button class="btn btn-secondary btn-sm" onclick="updateStatus('done')">Done</button>
+                </div>
+            </div>
+            <div style="margin-bottom:16px;">
+                <div style="font-size:0.75rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Комментарии (${task.comments.length})</div>
+                <div id="commentsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+                    ${task.comments.map(c => `
+                        <div style="background:var(--bg-secondary);border:2px solid var(--border);border-radius:var(--radius-md);padding:10px 12px;">
+                            <div style="font-size:0.7rem;font-weight:800;color:var(--primary-dark);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.05em;">${c.author} <span style="color:var(--text-muted);font-weight:600;text-transform:none;">${c.created_at}</span></div>
+                            <div style="font-size:0.875rem;font-weight:500;">${c.text}</div>
+                        </div>
+                    `).join('')}
+                </div>
+                <div style="display:flex;gap:8px;">
+                    <input type="text" id="commentInput" class="form-control" placeholder="Написать комментарий...">
+                    <button class="btn btn-primary btn-sm" onclick="addComment()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        `;
+        openModal('taskDetailModal');
+    });
+}
+
+function updateStatus(newStatus) {
+    fetch(`/api/tasks/${currentTaskId}/update/`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN},
+        body: JSON.stringify({status: newStatus})
+    })
+    .then(r => r.json())
+    .then(task => {
+        const card = document.getElementById(`task-${task.id}`);
+        if (card) {
+            const oldCol = card.parentElement.id.replace('tasks-', '');
+            card.parentElement.removeChild(card);
+            updateCount(oldCol);
+            addTaskCard(task, newStatus);
+        }
+        closeModal('taskDetailModal');
+    });
+}
+
+function addComment() {
+    const text = document.getElementById('commentInput').value.trim();
+    if (!text) return;
+    fetch(`/api/tasks/${currentTaskId}/comments/`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN},
+        body: JSON.stringify({text})
+    })
+    .then(r => r.json())
+    .then(c => {
+        const list = document.getElementById('commentsList');
+        const div = document.createElement('div');
+        div.style.cssText = 'background:var(--bg-secondary);border:2px solid var(--border);border-radius:var(--radius-md);padding:10px 12px;';
+        div.innerHTML = `<div style="font-size:0.7rem;font-weight:800;color:var(--primary-dark);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.05em;">${c.author} <span style="color:var(--text-muted);font-weight:600;text-transform:none;">${c.created_at}</span></div><div style="font-size:0.875rem;font-weight:500;">${c.text}</div>`;
+        list.appendChild(div);
+        document.getElementById('commentInput').value = '';
+    });
+}
+
+function deleteTask() {
+    if (!confirm('Удалить задачу?')) return;
+    fetch(`/api/tasks/${currentTaskId}/delete/`, {
+        method: 'POST',
+        headers: {'X-CSRFToken': CSRF_TOKEN},
+    })
+    .then(r => r.json())
+    .then(() => {
+        const card = document.getElementById(`task-${currentTaskId}`);
+        if (card) {
+            const col = card.parentElement.id.replace('tasks-', '');
+            card.parentElement.removeChild(card);
+            updateCount(col);
+        }
+        closeModal('taskDetailModal');
+    });
+}
+
+// Drag & Drop
+let draggedTaskId = null;
+function dragTask(event, taskId) {
+    draggedTaskId = taskId;
+    event.dataTransfer.setData('text/plain', taskId);
+}
+function dropTask(event, newStatus) {
+    event.preventDefault();
+    if (!draggedTaskId) return;
+    fetch(`/api/tasks/${draggedTaskId}/update/`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN},
+        body: JSON.stringify({status: newStatus})
+    })
+    .then(r => r.json())
+    .then(task => {
+        const card = document.getElementById(`task-${task.id}`);
+        if (card) {
+            const oldCol = card.parentElement.id.replace('tasks-', '');
+            card.parentElement.removeChild(card);
+            updateCount(oldCol);
+            addTaskCard(task, newStatus);
+        }
+        draggedTaskId = null;
+    });
+}
+
+function updateCount(status) {
+    const count = document.getElementById(`tasks-${status}`).children.length;
+    document.getElementById(`count-${status}`).textContent = count;
+}
+</script>
+{% endblock %}

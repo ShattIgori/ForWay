@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Сообщества — ForWay{% endblock %}
+{% block page_title %}Сообщества{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'community_create' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Создать</a>
+{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-header">
+        <div class="card-title">Мои сообщества</div>
+    </div>
+    {% if my_communities %}
+    <div class="grid-3">
+        {% for c in my_communities %}
+        <a href="{% url 'community_detail' c.pk %}" style="text-decoration:none;">
+            <div style="background:var(--bg-secondary);border:3px solid var(--border);border-radius:var(--radius-lg);padding:18px;transition:var(--transition);box-shadow:var(--shadow-hard);cursor:pointer;" onmouseover="this.style.transform='translate(-2px,-2px)';this.style.boxShadow='var(--shadow-hover)'" onmouseout="this.style.transform='translate(0,0)';this.style.boxShadow='var(--shadow-hard)'">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                    <div style="width:40px;height:40px;border-radius:var(--radius-md);background:var(--accent);border:3px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--text-main);font-size:1rem;">{{ c.name|first|upper }}</div>
+                    <div>
+                        <div style="font-size:0.875rem;font-weight:800;color:var(--text-main);">{{ c.name }}</div>
+                        {% if c.owner == request.user %}<span style="font-size:0.65rem;font-weight:800;color:var(--primary-dark);text-transform:uppercase;letter-spacing:0.1em;">👑 Владелец</span>{% endif %}
+                    </div>
+                </div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:12px;font-weight:600;">{{ c.description|truncatechars:80 }}</div>
+                <div style="display:flex;gap:16px;">
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;"><i class="fas fa-users" style="margin-right:4px;color:var(--primary);"></i>{{ c.members.count }} участников</span>
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;"><i class="fas fa-folder" style="margin-right:4px;color:var(--accent);"></i>{{ c.projects.count }} проектов</span>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">👥</div>
+        <div class="empty-state-title">Вы не состоите ни в одном сообществе</div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">Все сообщества</div>
+    </div>
+    {% if all_communities %}
+    <div class="grid-3">
+        {% for c in all_communities %}
+        <div style="background:var(--bg-secondary);border:3px solid var(--border);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow-hard);">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                <div style="width:40px;height:40px;border-radius:var(--radius-md);background:var(--bg-tertiary);border:3px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--text-main);font-size:1rem;">{{ c.name|first|upper }}</div>
+                <div style="font-size:0.875rem;font-weight:800;color:var(--text-main);">{{ c.name }}</div>
+            </div>
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:12px;font-weight:600;">{{ c.description|truncatechars:80 }}</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;"><i class="fas fa-users" style="margin-right:4px;"></i>{{ c.members.count }}</span>
+                <a href="{% url 'community_join' c.pk %}" class="btn btn-primary btn-sm"><i class="fas fa-sign-in-alt"></i> Вступить</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">✅</div>
+        <div class="empty-state-title">Вы состоите во всех доступных сообществах</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

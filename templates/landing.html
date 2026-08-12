@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ForWay — Платформа управления сообществами</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2ECC71;
+            --primary-dark: #27AE60;
+            --secondary: #000000;
+            --accent: #BFFF00;
+            --danger: #FF4757;
+            --warning: #FFA502;
+            --bg-main: #F8FAF9;
+            --bg-card: #FFFFFF;
+            --bg-secondary: #F1F5F9;
+            --bg-tertiary: #E2E8F0;
+            --text-main: #0A0A0A;
+            --text-muted: #64748B;
+            --text-light: #94A3B8;
+            --border: #000000;
+            --border-light: #CBD5E1;
+            --shadow-hard: 4px 4px 0px 0px #000000;
+            --shadow-hard-lg: 8px 8px 0px 0px #000000;
+            --shadow-hard-xl: 12px 12px 0px 0px #000000;
+            --shadow-hover: 6px 6px 0px 0px #000000;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            --radius-xl: 24px;
+            --radius-full: 9999px;
+            --transition: all 0.2s ease;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { font-size: 16px; scroll-behavior: smooth; }
+        body { font-family: var(--font-sans); background: var(--bg-main); color: var(--text-main); line-height: 1.5; min-height: 100vh; }
+        ::selection { background: var(--accent); color: var(--text-main); }
+        .navbar { position: fixed; top: 0; left: 0; right: 0; height: 72px; background: var(--bg-card); border-bottom: 3px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 48px; z-index: 1000; }
+        .navbar-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+        .navbar-logo-icon { width: 40px; height: 40px; background: var(--accent); border: 3px solid var(--border); border-radius: var(--radius-md); transform: rotate(6deg); display: flex; align-items: center; justify-content: center; font-weight: 900; color: var(--text-main); font-size: 1.25rem; }
+        .navbar-logo-text { font-size: 1.5rem; font-weight: 900; color: var(--text-main); letter-spacing: -1px; }
+        .navbar-links { display: flex; align-items: center; gap: 8px; }
+        .navbar-link { padding: 10px 20px; font-size: 0.875rem; font-weight: 700; color: var(--text-main); text-decoration: none; border: 3px solid transparent; border-radius: var(--radius-md); transition: var(--transition); text-transform: uppercase; letter-spacing: 0.05em; }
+        .navbar-link:hover { background: var(--bg-secondary); border-color: var(--border); text-decoration: none; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; border: 3px solid var(--border); border-radius: var(--radius-md); cursor: pointer; transition: var(--transition); text-transform: uppercase; letter-spacing: 0.05em; text-decoration: none; white-space: nowrap; }
+        .btn:hover { transform: translate(-2px, -2px); box-shadow: var(--shadow-hard); text-decoration: none; }
+        .btn:active { transform: translate(2px, 2px); box-shadow: none; }
+        .btn-primary { background: var(--primary); color: var(--text-main); border-color: var(--border); box-shadow: var(--shadow-hard); }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-ghost { background: transparent; color: var(--text-main); border-color: var(--border); }
+        .btn-ghost:hover { background: var(--bg-secondary); }
+        .btn-lg { padding: 16px 32px; font-size: 1rem; }
+        .hero { padding: 160px 48px 100px; text-align: center; position: relative; overflow: hidden; }
+        .hero::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(ellipse at 50% 30%, rgba(46, 204, 113, 0.12) 0%, transparent 60%), radial-gradient(ellipse at 20% 80%, rgba(191, 255, 0, 0.08) 0%, transparent 50%); pointer-events: none; }
+        .hero-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 20px; background: var(--accent); border: 3px solid var(--border); border-radius: var(--radius-full); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; box-shadow: var(--shadow-hard); margin-bottom: 32px; }
+        .hero h1 { font-size: 4rem; font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 24px; position: relative; }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.25rem; color: var(--text-muted); max-width: 640px; margin: 0 auto 40px; font-weight: 500; line-height: 1.6; }
+        .hero-buttons { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+        .hero-stats { display: flex; gap: 48px; justify-content: center; margin-top: 64px; }
+        .hero-stat { text-align: center; }
+        .hero-stat-value { font-size: 2.5rem; font-weight: 900; color: var(--text-main); }
+        .hero-stat-label { font-size: 0.75rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; }
+        .section { padding: 100px 48px; }
+        .section-header { text-align: center; margin-bottom: 64px; }
+        .section-header h2 { font-size: 2.5rem; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 16px; }
+        .section-header p { font-size: 1.125rem; color: var(--text-muted); max-width: 600px; margin: 0 auto; font-weight: 500; }
+        .section-header .accent-line { width: 60px; height: 4px; background: var(--accent); border: 2px solid var(--border); border-radius: var(--radius-full); margin: 16px auto 0; }
+        .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; max-width: 1200px; margin: 0 auto; }
+        .feature-card { background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); padding: 32px; box-shadow: var(--shadow-hard); transition: var(--transition); }
+        .feature-card:hover { transform: translate(-2px, -2px); box-shadow: var(--shadow-hover); }
+        .feature-icon { width: 56px; height: 56px; border-radius: var(--radius-md); border: 3px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 20px; box-shadow: 2px 2px 0px 0px var(--border); }
+        .feature-card h3 { font-size: 1.125rem; font-weight: 800; margin-bottom: 8px; }
+        .feature-card p { font-size: 0.875rem; color: var(--text-muted); font-weight: 500; line-height: 1.6; }
+        .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; max-width: 1200px; margin: 0 auto; }
+        .step-card { text-align: center; padding: 32px 24px; background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); transition: var(--transition); }
+        .step-card:hover { transform: translate(-2px, -2px); box-shadow: var(--shadow-hover); }
+        .step-number { width: 48px; height: 48px; background: var(--accent); border: 3px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 900; margin: 0 auto 16px; box-shadow: 2px 2px 0px 0px var(--border); }
+        .step-card h3 { font-size: 1rem; font-weight: 800; margin-bottom: 8px; }
+        .step-card p { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+        .cta-section { padding: 100px 48px; text-align: center; background: var(--bg-card); border-top: 3px solid var(--border); border-bottom: 3px solid var(--border); }
+        .cta-section h2 { font-size: 2.5rem; font-weight: 900; margin-bottom: 16px; }
+        .cta-section p { font-size: 1.125rem; color: var(--text-muted); margin-bottom: 32px; font-weight: 500; }
+        .footer { padding: 48px; background: var(--bg-card); border-top: 3px solid var(--border); text-align: center; }
+        .footer-content { display: flex; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto; }
+        .footer-logo { display: flex; align-items: center; gap: 10px; }
+        .footer-logo-icon { width: 32px; height: 32px; background: var(--accent); border: 3px solid var(--border); border-radius: var(--radius-sm); transform: rotate(6deg); display: flex; align-items: center; justify-content: center; font-weight: 900; color: var(--text-main); font-size: 0.875rem; }
+        .footer-logo-text { font-size: 1.125rem; font-weight: 900; color: var(--text-main); }
+        .footer-copy { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+        .footer-links { display: flex; gap: 16px; }
+        .footer-links a { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-decoration: none; transition: var(--transition); }
+        .footer-links a:hover { color: var(--text-main); }
+        @media (max-width: 1024px) { .features-grid { grid-template-columns: repeat(2, 1fr); } .steps-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 768px) { .hero h1 { font-size: 2.5rem; } .hero { padding: 120px 24px 60px; } .section { padding: 60px 24px; } .features-grid, .steps-grid { grid-template-columns: 1fr; } .hero-stats { flex-direction: column; gap: 24px; } .navbar { padding: 0 24px; } .navbar-links { display: none; } .footer-content { flex-direction: column; gap: 16px; } }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="/" class="navbar-logo">
+        <div class="navbar-logo-icon">F</div>
+        <div class="navbar-logo-text">ForWay</div>
+    </a>
+    <div class="navbar-links">
+        <a href="#features" class="navbar-link">Возможности</a>
+        <a href="#how" class="navbar-link">Как работает</a>
+        <a href="{% url 'login' %}" class="btn btn-ghost btn-sm">Войти</a>
+        <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Регистрация</a>
+    </div>
+</nav>
+
+<section class="hero">
+    <div class="hero-badge"><i class="fas fa-rocket"></i> Платформа управления сообществами</div>
+    <h1>Управляй проектами<br>с <span>ForWay</span></h1>
+    <p>Создавай сообщества, управляй проектами с помощью канбан-доски, общайся в чате и отслеживай активность — всё в одном месте.</p>
+    <div class="hero-buttons">
+        <a href="{% url 'register' %}" class="btn btn-primary btn-lg"><i class="fas fa-user-plus"></i> Начать бесплатно</a>
+        <a href="#features" class="btn btn-ghost btn-lg"><i class="fas fa-arrow-down"></i> Узнать больше</a>
+    </div>
+    <div class="hero-stats">
+        <div class="hero-stat"><div class="hero-stat-value">7+</div><div class="hero-stat-label">Моделей данных</div></div>
+        <div class="hero-stat"><div class="hero-stat-value">12</div><div class="hero-stat-label">Страниц</div></div>
+        <div class="hero-stat"><div class="hero-stat-value">∞</div><div class="hero-stat-label">Возможностей</div></div>
+    </div>
+</section>
+
+<section class="section" id="features">
+    <div class="section-header">
+        <h2>Возможности</h2>
+        <p>Всё, что нужно для управления сообществами, проектами и задачами</p>
+        <div class="accent-line"></div>
+    </div>
+    <div class="features-grid">
+        <div class="feature-card"><div class="feature-icon" style="background: var(--accent);">👥</div><h3>Сообщества</h3><p>Создавай сообщества, приглашай участников, управляй ролями и правами доступа.</p></div>
+        <div class="feature-card"><div class="feature-icon" style="background: var(--primary);">📋</div><h3>Канбан-доска</h3><p>Управляй задачами с помощью drag & drop. Статусы: To Do, In Progress, Done.</p></div>
+        <div class="feature-card"><div class="feature-icon" style="background: var(--warning);">💬</div><h3>Чат сообщества</h3><p>Общайся с участниками в реальном времени через встроенный чат с polling.</p></div>
+        <div class="feature-card"><div class="feature-icon" style="background: var(--danger);">📊</div><h3>Аналитика</h3><p>Интерактивные графики: статусы задач, приоритеты, активность сообществ.</p></div>
+        <div class="feature-card"><div class="feature-icon" style="background: var(--bg-tertiary);">🌳</div><h3>Activity Tree</h3><p>Иерархическое дерево проектов и задач с прогресс-барами и деталями.</p></div>
+        <div class="feature-card"><div class="feature-icon" style="background: var(--accent);">📅</div><h3>События</h3><p>Планируй встречи и события, привязывай к сообществам, указывай место и время.</p></div>
+    </div>
+</section>
+
+<section class="section" id="how" style="background: var(--bg-card); border-top: 3px solid var(--border); border-bottom: 3px solid var(--border);">
+    <div class="section-header">
+        <h2>Как это работает</h2>
+        <p>Четыре простых шага до продуктивной работы</p>
+        <div class="accent-line"></div>
+    </div>
+    <div class="steps-grid">
+        <div class="step-card"><div class="step-number">1</div><h3>Регистрация</h3><p>Создай аккаунт за 30 секунд</p></div>
+        <div class="step-card"><div class="step-number">2</div><h3>Сообщество</h3><p>Создай или вступи в сообщество</p></div>
+        <div class="step-card"><div class="step-number">3</div><h3>Проект</h3><p>Создай проект и добавь задачи</p></div>
+        <div class="step-card"><div class="step-number">4</div><h3>Работа</h3><p>Управляй задачами и общайся</p></div>
+    </div>
+</section>
+
+<section class="cta-section">
+    <h2>Готов начать?</h2>
+    <p>Присоединяйся к ForWay и управляй проектами уже сегодня</p>
+    <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+        <a href="{% url 'register' %}" class="btn btn-primary btn-lg"><i class="fas fa-user-plus"></i> Зарегистрироваться</a>
+        <a href="{% url 'login' %}" class="btn btn-ghost btn-lg"><i class="fas fa-sign-in-alt"></i> Войти</a>
+    </div>
+</section>
+
+<footer class="footer">
+    <div class="footer-content">
+        <div class="footer-logo"><div class="footer-logo-icon">F</div><div class="footer-logo-text">ForWay</div></div>
+        <div class="footer-copy">© 2026 ForWay. Платформа управления сообществами.</div>
+        <div class="footer-links"><a href="{% url 'login' %}">Войти</a><a href="{% url 'register' %}">Регистрация</a></div>
+    </div>
+</footer>
+
+</body>
+</html>

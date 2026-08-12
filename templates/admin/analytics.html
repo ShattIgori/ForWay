@@ -1,0 +1,65 @@
+{% extends 'admin/base.html' %}
+{% block admin_content %}
+<div>
+    <h1 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 24px;">📈 Аналитика</h1>
+    
+    <!-- Статистика -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+        <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Участники</div>
+            <div style="font-size: 2rem; font-weight: 900;">{{ total_members }}</div>
+        </div>
+        <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Проекты</div>
+            <div style="font-size: 2rem; font-weight: 900;">{{ total_projects }}</div>
+        </div>
+        <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Задачи</div>
+            <div style="font-size: 2rem; font-weight: 900;">{{ total_tasks }}</div>
+        </div>
+        <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Коммиты</div>
+            <div style="font-size: 2rem; font-weight: 900;">{{ total_commits }}</div>
+        </div>
+    </div>
+    
+    <!-- Задачи по статусам -->
+    <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px; margin-bottom: 24px;">
+        <h2 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 16px;">📊 Задачи по статусам</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
+            <div style="padding: 16px; background: var(--bg-secondary); border: 2px solid var(--border); border-radius: var(--radius-md); text-align: center;">
+                <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">To Do</div>
+                <div style="font-size: 1.5rem; font-weight: 900;">{{ tasks_by_status.todo }}</div>
+            </div>
+            <div style="padding: 16px; background: var(--bg-secondary); border: 2px solid var(--border); border-radius: var(--radius-md); text-align: center;">
+                <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">In Progress</div>
+                <div style="font-size: 1.5rem; font-weight: 900;">{{ tasks_by_status.in_progress }}</div>
+            </div>
+            <div style="padding: 16px; background: var(--bg-secondary); border: 2px solid var(--border); border-radius: var(--radius-md); text-align: center;">
+                <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">Done</div>
+                <div style="font-size: 1.5rem; font-weight: 900;">{{ tasks_by_status.done }}</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Топ контрибьюторов -->
+    <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px;">
+        <h2 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 16px;">🏆 Топ контрибьюторов</h2>
+        {% if top_contributors %}
+            <div style="display: grid; gap: 8px;">
+                {% for contributor in top_contributors %}
+                <div style="padding: 12px; background: var(--bg-secondary); border: 2px solid var(--border); border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center;">
+                    <div style="font-weight: 700;">{{ contributor.username }}</div>
+                    <div style="display: flex; gap: 16px; font-size: 0.85rem;">
+                        <span style="color: var(--text-muted);">✅ {{ contributor.tasks_done }} задач</span>
+                        <span style="color: var(--text-muted);">📝 {{ contributor.commits_count }} коммитов</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="color: var(--text-muted);">Нет данных</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

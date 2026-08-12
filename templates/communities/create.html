@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Создать сообщество — ForWay{% endblock %}
+{% block page_title %}Создать сообщество{% endblock %}
+{% block content %}
+<div style="max-width:560px;">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Новое сообщество</div>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label">Название сообщества</label>
+                <input type="text" name="name" class="form-control" placeholder="Например: Команда разработки" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Описание</label>
+                <textarea name="description" class="form-control" placeholder="Расскажите о целях и задачах сообщества..." rows="4" required></textarea>
+            </div>
+            <div style="display:flex;gap:12px;">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Создать</button>
+                <a href="{% url 'communities_list' %}" class="btn btn-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

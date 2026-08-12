@@ -1,0 +1,595 @@
+{% extends 'base.html' %}
+{% block title %}Activity Tree — ForWay{% endblock %}
+{% block page_title %}Activity Tree{% endblock %}
+
+{% block extra_css %}
+<style>
+    * { box-sizing: border-box; }
+    #graphContainer { width: 100%; height: calc(100vh - 120px); background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); position: relative; overflow: hidden; cursor: grab; }
+    #graphContainer:active { cursor: grabbing; }
+    #graphCanvas { width: 100%; height: 100%; display: block; }
+    .graph-controls { position: absolute; bottom: 16px; right: 16px; display: flex; gap: 8px; z-index: 10; }
+    .graph-info { position: absolute; top: 16px; left: 16px; background: var(--bg-card); border: 2px solid var(--border); border-radius: var(--radius-md); padding: 8px 12px; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); z-index: 10; }
+    .commit-item { display: flex; gap: 12px; padding: 12px; background: var(--bg-secondary); border: 2px solid var(--border); border-radius: var(--radius-md); margin-bottom: 8px; transition: var(--transition); }
+    .commit-item:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0px 0px var(--border); }
+    .commit-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 900; flex-shrink: 0; }
+    .commit-action { display: inline-block; padding: 2px 8px; border-radius: var(--radius-full); font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; border: 1px solid var(--border); }
+    .commit-action.task { background: var(--primary); }
+    .commit-action.project { background: var(--accent); }
+    .commit-action.community { background: var(--warning); }
+    .commit-action.chat { background: var(--bg-tertiary); }
+    .legend { position: absolute; top: 16px; right: 16px; background: var(--bg-card); border: 2px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; z-index: 10; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; font-weight: 700; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border); }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Панель фильтров -->
+<div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 16px; margin-bottom: 16px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="font-size:0.875rem; font-weight:800;">🔍 Фильтры</div>
+        <button class="btn btn-secondary btn-sm" onclick="resetFilters()">Сбросить все</button>
+    </div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
+        <div class="form-group">
+            <label class="form-label">Уровень детализации</label>
+            <select id="filterLevel" class="form-control" onchange="applyFilters()">
+                <option value="full">Полное дерево</option>
+                <option value="branches">Проекты + Идеи + Ветки</option>
+                <option value="ideas">Проекты + Идеи</option>
+                <option value="projects">Только проекты</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Статус</label>
+            <select id="filterStatus" class="form-control" onchange="applyFilters()">
+                <option value="all">Все</option>
+                <option value="active">Активные</option>
+                <option value="completed">Завершённые</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Период</label>
+            <select id="filterPeriod" class="form-control" onchange="applyFilters()">
+                <option value="all">За всё время</option>
+                <option value="week">За последнюю неделю</option>
+                <option value="month">За последний месяц</option>
+                <option value="year">За последний год</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Исполнитель</label>
+            <select id="filterAssignee" class="form-control" onchange="applyFilters()">
+                <option value="all">Все участники</option>
+                <option value="me">Только мои</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Приоритет</label>
+            <select id="filterPriority" class="form-control" onchange="applyFilters()">
+                <option value="all">Все</option>
+                <option value="high">Высокий</option>
+                <option value="medium">Средний</option>
+                <option value="low">Низкий</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Поиск</label>
+            <input type="text" id="filterSearch" class="form-control" placeholder="Найти узел..." oninput="applyFilters()">
+        </div>
+    </div>
+    <div style="margin-top:8px; font-size:0.75rem; color:var(--text-muted); font-weight:600;">
+        Показано: <span id="filteredCount">0</span> узлов · <span id="filteredEdges">0</span> связей
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 1fr 320px; gap: 16px; height: calc(100vh - 100px);">
+    <!-- Граф на всю страницу -->
+    <div style="display:flex; flex-direction:column; gap:12px;">
+        <div id="graphContainer">
+            <canvas id="graphCanvas"></canvas>
+            <div class="graph-info">
+                <span id="nodeCount">0</span> узлов · <span id="edgeCount">0</span> связей
+            </div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-dot" style="background:#2ECC71;"></div> Пользователь</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#BFFF00;"></div> Задача</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#FFA502;"></div> Проект</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#FF4757;"></div> Сообщество</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#94A3B8;"></div> Коммит</div>
+            </div>
+            <div class="graph-controls">
+                <button class="btn btn-secondary btn-sm" onclick="zoomIn()"><i class="fas fa-plus"></i></button>
+                <button class="btn btn-secondary btn-sm" onclick="zoomOut()"><i class="fas fa-minus"></i></button>
+                <button class="btn btn-secondary btn-sm" onclick="resetGraph()"><i class="fas fa-expand"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Коммиты справа -->
+    <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); display:flex; flex-direction:column; overflow:hidden;">
+        <div style="padding:12px 16px; border-bottom: 2px solid var(--border); background: var(--bg-secondary);">
+            <div style="font-size:0.875rem; font-weight:800;">История коммитов</div>
+        </div>
+        <div id="commitsList" style="flex:1; overflow-y:auto; padding:12px;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let allGraphNodes = JSON.parse('{{ graph_nodes|escapejs }}');
+let allGraphEdges = JSON.parse('{{ graph_edges|escapejs }}');
+let graphNodes = [...allGraphNodes];
+let graphEdges = [...allGraphEdges];
+let scale = 1;
+let offsetX = 0, offsetY = 0;
+let dragging = false;
+let dragNode = null;
+let hoveredNode = null;
+let lastMouse = {x: 0, y: 0};
+let animationId = null;
+let selectedNode = null;
+
+const canvas = document.getElementById('graphCanvas');
+const ctx = canvas.getContext('2d');
+const container = document.getElementById('graphContainer');
+
+// Обновляем счётчики
+updateFilteredCount();
+
+function resizeCanvas() {
+    const rect = container.getBoundingClientRect();
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+    drawGraph();
+}
+
+const nodeColors = {
+    user: '#2ECC71',
+    task: '#BFFF00',
+    project: '#FFA502',
+    community: '#FF4757',
+    commit: '#94A3B8',
+};
+
+// Force-directed layout (как в Obsidian)
+function applyForces() {
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const k = 0.01; // spring constant
+    const repulsion = 5000;
+    const damping = 0.9;
+    
+    // Центростремительная сила
+    graphNodes.forEach(n => {
+        if (n.type === 'user') {
+            n.vx = (n.vx || 0) + (cx - n.x) * 0.001;
+            n.vy = (n.vy || 0) + (cy - n.y) * 0.001;
+        }
+    });
+    
+    // Отталкивание между всеми узлами
+    for (let i = 0; i < graphNodes.length; i++) {
+        for (let j = i + 1; j < graphNodes.length; j++) {
+            const a = graphNodes[i];
+            const b = graphNodes[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+            const force = repulsion / (dist * dist);
+            const fx = (dx / dist) * force;
+            const fy = (dy / dist) * force;
+            a.vx = (a.vx || 0) - fx;
+            a.vy = (a.vy || 0) - fy;
+            b.vx = (b.vx || 0) + fx;
+            b.vy = (b.vy || 0) + fy;
+        }
+    }
+    
+    // Пружины по рёбрам
+    graphEdges.forEach(e => {
+        const from = graphNodes.find(n => n.id === e.from);
+        const to = graphNodes.find(n => n.id === e.to);
+        if (from && to && from.x !== undefined && to.x !== undefined) {
+            const dx = to.x - from.x;
+            const dy = to.y - from.y;
+            const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+            const force = (dist - 150) * k;
+            const fx = (dx / dist) * force;
+            const fy = (dy / dist) * force;
+            from.vx = (from.vx || 0) + fx;
+            from.vy = (from.vy || 0) + fy;
+            to.vx = (to.vx || 0) - fx;
+            to.vy = (to.vy || 0) - fy;
+        }
+    });
+    
+    // Применяем скорости
+    graphNodes.forEach(n => {
+        if (n.type === 'user' && n.vx !== undefined) {
+            n.x += n.vx * damping;
+            n.y += n.vy * damping;
+            n.vx *= damping;
+            n.vy *= damping;
+        }
+    });
+}
+
+function drawGraph() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+    
+    // Draw edges
+    graphEdges.forEach(e => {
+        const from = graphNodes.find(n => n.id === e.from);
+        const to = graphNodes.find(n => n.id === e.to);
+        if (from && to && from.x !== undefined && to.x !== undefined) {
+            ctx.beginPath();
+            ctx.moveTo(from.x, from.y);
+            ctx.lineTo(to.x, to.y);
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // Edge label
+            if (e.label) {
+                const mx = (from.x + to.x) / 2;
+                const my = (from.y + to.y) / 2;
+                ctx.fillStyle = '#64748B';
+                ctx.font = '10px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(e.label, mx, my - 6);
+            }
+        }
+    });
+    
+    // Draw nodes
+    graphNodes.forEach(n => {
+        if (n.x === undefined) return;
+        const color = nodeColors[n.type] || '#94A3B8';
+        const radius = n.type === 'user' ? 28 : (n.type === 'commit' ? 14 : 20);
+        const isHovered = hoveredNode && hoveredNode.id === n.id;
+        
+        // Glow for hovered
+        if (isHovered) {
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, radius + 8, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.fill();
+        }
+        
+        // Shadow
+        ctx.beginPath();
+        ctx.arc(n.x + 3, n.y + 3, radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.2)';
+        ctx.fill();
+        
+        // Node
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = isHovered ? '#FFFFFF' : '#000000';
+        ctx.lineWidth = isHovered ? 4 : 3;
+        ctx.stroke();
+        
+        // Label
+        ctx.fillStyle = '#0A0A0A';
+        ctx.font = `bold ${n.type === 'user' ? 12 : 10}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const label = n.label.length > 10 ? n.label.substring(0, 10) + '…' : n.label;
+        ctx.fillText(label, n.x, n.y);
+    });
+    
+    ctx.restore();
+}
+
+// Animation loop
+function animate() {
+    applyForces();
+    drawGraph();
+    animationId = requestAnimationFrame(animate);
+}
+
+// Tooltip для узлов
+const tooltip = document.createElement('div');
+tooltip.style.cssText = 'position:fixed;display:none;background:var(--bg-card);border:2px solid var(--border);border-radius:var(--radius-md);padding:10px 12px;font-size:0.75rem;font-weight:600;box-shadow:var(--shadow-hard);z-index:1000;max-width:250px;pointer-events:none;';
+document.body.appendChild(tooltip);
+
+function showTooltip(node, x, y) {
+    const typeLabels = {user:'Пользователь', project:'Проект', idea:'Идея', branch:'Ветка', task:'Задача', commit:'Коммит', community:'Сообщество'};
+    let html = `<div style="font-weight:800;margin-bottom:4px;">${typeLabels[node.type] || node.type}: ${node.label}</div>`;
+    html += `<div style="color:var(--text-muted);font-size:0.7rem;">ID: ${node.id}</div>`;
+    tooltip.innerHTML = html;
+    tooltip.style.display = 'block';
+    tooltip.style.left = (x + 15) + 'px';
+    tooltip.style.top = (y + 15) + 'px';
+}
+
+function hideTooltip() {
+    tooltip.style.display = 'none';
+}
+
+// Mouse interactions
+canvas.addEventListener('mousedown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left - offsetX) / scale;
+    const my = (e.clientY - rect.top - offsetY) / scale;
+    
+    for (const n of graphNodes) {
+        if (n.x !== undefined && Math.hypot(mx - n.x, my - n.y) < 24) {
+            dragNode = n;
+            dragging = false;
+            lastMouse = {x: e.clientX, y: e.clientY};
+            return;
+        }
+    }
+    dragging = true;
+    lastMouse = {x: e.clientX, y: e.clientY};
+});
+
+canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left - offsetX) / scale;
+    const my = (e.clientY - rect.top - offsetY) / scale;
+    
+    // Hover detection
+    hoveredNode = null;
+    for (const n of graphNodes) {
+        if (n.x !== undefined && Math.hypot(mx - n.x, my - n.y) < 24) {
+            hoveredNode = n;
+            canvas.style.cursor = 'pointer';
+            showTooltip(n, e.clientX, e.clientY);
+            break;
+        }
+    }
+    if (!hoveredNode) {
+        canvas.style.cursor = dragging ? 'grabbing' : 'grab';
+        hideTooltip();
+    }
+    
+    if (dragNode) {
+        dragNode.x = mx;
+        dragNode.y = my;
+        dragNode.vx = 0;
+        dragNode.vy = 0;
+    } else if (dragging) {
+        offsetX += e.clientX - lastMouse.x;
+        offsetY += e.clientY - lastMouse.y;
+        lastMouse = {x: e.clientX, y: e.clientY};
+    }
+});
+
+canvas.addEventListener('mouseup', () => { 
+    dragNode = null; 
+    dragging = false; 
+});
+canvas.addEventListener('mouseleave', () => { 
+    dragNode = null; 
+    dragging = false; 
+    hoveredNode = null;
+});
+
+canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? -0.1 : 0.1;
+    scale = Math.max(0.2, Math.min(4, scale + delta));
+});
+
+canvas.addEventListener('dblclick', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left - offsetX) / scale;
+    const my = (e.clientY - rect.top - offsetY) / scale;
+    
+    for (const n of graphNodes) {
+        if (n.x !== undefined && Math.hypot(mx - n.x, my - n.y) < 24) {
+            // Focus on node
+            offsetX = canvas.width / 2 - n.x * scale;
+            offsetY = canvas.height / 2 - n.y * scale;
+            // Показываем детали в alert (можно заменить на модалку)
+            const typeLabels = {user:'Пользователь', project:'Проект', idea:'Идея', branch:'Ветка', task:'Задача', commit:'Коммит', community:'Сообщество'};
+            alert(`${typeLabels[n.type] || n.type}\n\nНазвание: ${n.label}\nID: ${n.id}\nТип: ${n.type}`);
+            break;
+        }
+    }
+});
+
+function zoomIn() { scale = Math.min(4, scale + 0.2); }
+function zoomOut() { scale = Math.max(0.2, scale - 0.2); }
+function resetGraph() { 
+    scale = 1; 
+    offsetX = 0; 
+    offsetY = 0; 
+    // Перезапускаем layout
+    graphNodes.forEach(n => {
+        n.x = canvas.width / 2 + (Math.random() - 0.5) * 200;
+        n.y = canvas.height / 2 + (Math.random() - 0.5) * 200;
+        n.vx = 0;
+        n.vy = 0;
+    });
+}
+
+// Initialize positions
+graphNodes.forEach(n => {
+    n.x = canvas.width / 2 + (Math.random() - 0.5) * 200;
+    n.y = canvas.height / 2 + (Math.random() - 0.5) * 200;
+    n.vx = 0;
+    n.vy = 0;
+});
+
+// Start animation
+animate();
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// Фильтрация
+function applyFilters() {
+    const level = document.getElementById('filterLevel').value;
+    const status = document.getElementById('filterStatus').value;
+    const period = document.getElementById('filterPeriod').value;
+    const assignee = document.getElementById('filterAssignee').value;
+    const priority = document.getElementById('filterPriority').value;
+    const search = document.getElementById('filterSearch').value.toLowerCase();
+    
+    // Фильтруем узлы
+    let filteredNodes = allGraphNodes.filter(n => {
+        // Поиск
+        if (search && !n.label.toLowerCase().includes(search)) return false;
+        // По типу
+        if (level === 'projects' && !['user', 'community', 'project'].includes(n.type)) return false;
+        if (level === 'ideas' && !['user', 'community', 'project', 'idea'].includes(n.type)) return false;
+        if (level === 'branches' && !['user', 'community', 'project', 'idea', 'branch'].includes(n.type)) return false;
+        return true;
+    });
+    
+    // Фильтруем рёбра
+    let filteredEdges = allGraphEdges.filter(e => {
+        const from = allGraphNodes.find(n => n.id === e.from);
+        const to = allGraphNodes.find(n => n.id === e.to);
+        return from && to && filteredNodes.includes(from) && filteredNodes.includes(to);
+    });
+    
+    // Обновляем глобальные переменные
+    graphNodes = filteredNodes;
+    graphEdges = filteredEdges;
+    
+    // Обновляем позиции для отфильтрованных узлов
+    filteredNodes.forEach(n => {
+        if (n.x === undefined) {
+            n.x = canvas.width / 2 + (Math.random() - 0.5) * 200;
+            n.y = canvas.height / 2 + (Math.random() - 0.5) * 200;
+            n.vx = 0;
+            n.vy = 0;
+        }
+    });
+    
+    // Обновляем отображение
+    drawGraph();
+    updateFilteredCount(filteredNodes.length, filteredEdges.length);
+}
+
+function drawFilteredGraph(nodes, edges) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+    
+    // Draw edges
+    edges.forEach(e => {
+        const from = nodes.find(n => n.id === e.from);
+        const to = nodes.find(n => n.id === e.to);
+        if (from && to && from.x !== undefined && to.x !== undefined) {
+            ctx.beginPath();
+            ctx.moveTo(from.x, from.y);
+            ctx.lineTo(to.x, to.y);
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            if (e.label) {
+                const mx = (from.x + to.x) / 2;
+                const my = (from.y + to.y) / 2;
+                ctx.fillStyle = '#64748B';
+                ctx.font = '10px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(e.label, mx, my - 6);
+            }
+        }
+    });
+    
+    // Draw nodes
+    nodes.forEach(n => {
+        if (n.x === undefined) return;
+        const color = nodeColors[n.type] || '#94A3B8';
+        const radius = n.type === 'user' ? 28 : (n.type === 'commit' ? 14 : 20);
+        const isHovered = hoveredNode && hoveredNode.id === n.id;
+        
+        if (isHovered) {
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, radius + 8, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.fill();
+        }
+        
+        ctx.beginPath();
+        ctx.arc(n.x + 3, n.y + 3, radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.2)';
+        ctx.fill();
+        
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = isHovered ? '#FFFFFF' : '#000000';
+        ctx.lineWidth = isHovered ? 4 : 3;
+        ctx.stroke();
+        
+        ctx.fillStyle = '#0A0A0A';
+        ctx.font = `bold ${n.type === 'user' ? 12 : 10}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const label = n.label.length > 10 ? n.label.substring(0, 10) + '…' : n.label;
+        ctx.fillText(label, n.x, n.y);
+    });
+    
+    ctx.restore();
+}
+
+function updateFilteredCount(nodes, edges) {
+    if (nodes !== undefined) {
+        document.getElementById('filteredCount').textContent = nodes;
+        document.getElementById('filteredEdges').textContent = edges;
+    } else {
+        document.getElementById('filteredCount').textContent = graphNodes.length;
+        document.getElementById('filteredEdges').textContent = graphEdges.length;
+    }
+}
+
+function resetFilters() {
+    document.getElementById('filterLevel').value = 'full';
+    document.getElementById('filterStatus').value = 'all';
+    document.getElementById('filterPeriod').value = 'all';
+    document.getElementById('filterAssignee').value = 'all';
+    document.getElementById('filterPriority').value = 'all';
+    document.getElementById('filterSearch').value = '';
+    applyFilters();
+}
+
+// Render commits list
+const commits = JSON.parse('{{ commits|escapejs }}');
+const list = document.getElementById('commitsList');
+if (!commits || commits.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📝</div><div class="empty-state-title">Нет коммитов</div></div>';
+} else {
+    let html = '';
+    commits.forEach(c => {
+        const typeClass = c.target_type || 'chat';
+        html += `<div class="commit-item">
+            <div class="commit-avatar">${c.user[0].toUpperCase()}</div>
+            <div style="flex:1;">
+                <div style="font-size:0.8rem;font-weight:700;">${c.user} <span style="color:var(--text-muted);font-weight:500;">${c.action}</span></div>
+                ${c.target_name ? `<div style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">${c.target_name}</div>` : ''}
+                ${c.details ? `<div style="font-size:0.7rem;color:var(--text-light);font-weight:500;">${c.details}</div>` : ''}
+                <div style="font-size:0.65rem;color:var(--text-light);font-weight:600;margin-top:2px;">${c.created_at}</div>
+            </div>
+            <span class="commit-action ${typeClass}">${c.target_type || '—'}</span>
+        </div>`;
+    });
+    list.innerHTML = html;
+}
+</script>
+{% endblock %}
+
+</final_file_content>
+<task_progress>
+- [ ] Сделать граф на всю страницу
+- [ ] Добавить интерактивность как в Obsidian
+- [ ] Протестировать
+</task_progress>
+</write_to_file>

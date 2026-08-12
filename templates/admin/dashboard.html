@@ -1,0 +1,89 @@
+{% extends 'admin/base.html' %}
+{% block admin_content %}
+<div>
+    <h1 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 24px;">📊 Обзор админ-панели</h1>
+    
+    <!-- Статистика -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+        <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Участники</div>
+            <div style="font-size: 2rem; font-weight: 900;">{{ total_members }}</div>
+        </div>
+        <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Проекты</div>
+            <div style="font-size: 2rem; font-weight: 900;">{{ total_projects }}</div>
+        </div>
+        <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Задачи</div>
+            <div style="font-size: 2rem; font-weight: 900;">{{ total_tasks }}</div>
+        </div>
+        <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px;">Коммиты</div>
+            <div style="font-size: 2rem; font-weight: 900;">{{ total_commits }}</div>
+        </div>
+    </div>
+    
+    <!-- Мои сообщества -->
+    <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px; margin-bottom: 24px;">
+        <h2 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 16px;">🏘️ Мои сообщества (где я админ)</h2>
+        {% if admin_communities %}
+            <div style="display: grid; gap: 8px;">
+                {% for comm in admin_communities %}
+                <div style="padding: 12px; background: var(--bg-secondary); border: 2px solid var(--border); border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div style="font-weight: 700;">{{ comm.name }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ comm.members.count }} участников · {{ comm.projects.count }} проектов</div>
+                    </div>
+                    <a href="{% url 'community_detail' comm.pk %}" class="btn btn-secondary btn-sm">Открыть</a>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="color: var(--text-muted);">Нет сообществ с правами администратора</div>
+        {% endif %}
+    </div>
+    
+    <!-- Активные задачи -->
+    <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px; margin-bottom: 24px;">
+        <h2 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 16px;">✅ Активные задачи</h2>
+        {% if active_tasks %}
+            <div style="display: grid; gap: 8px;">
+                {% for task in active_tasks %}
+                <div style="padding: 12px; background: var(--bg-secondary); border: 2px solid var(--border); border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div style="font-weight: 700;">{{ task.title }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ task.project.name }} · {% if task.assignee %}{{ task.assignee.username }}{% else %}Не назначена{% endif %}</div>
+                    </div>
+                    <span class="badge badge-{% if task.status == 'todo' %}warning{% elif task.status == 'in_progress' %}primary{% else %}success{% endif %}">{{ task.get_status_display }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="color: var(--text-muted);">Нет активных задач</div>
+        {% endif %}
+    </div>
+    
+    <!-- Последние коммиты -->
+    <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); padding: 20px;">
+        <h2 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 16px;">📝 Последние коммиты</h2>
+        {% if recent_commits %}
+            <div style="display: grid; gap: 8px;">
+                {% for commit in recent_commits %}
+                <div style="padding: 10px; background: var(--bg-secondary); border: 2px solid var(--border); border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;">
+                    <div>
+                        <span style="font-weight: 700;">{{ commit.user.username }}</span>
+                        <span style="color: var(--text-muted);"> — {{ commit.get_action_display }}</span>
+                        {% if commit.target_name %}
+                        <span style="font-weight: 600;">{{ commit.target_name }}</span>
+                        {% endif %}
+                    </div>
+                    <div style="font-size: 0.7rem; color: var(--text-muted);">{{ commit.created_at|date:"d.m.Y H:i" }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="color: var(--text-muted);">Нет коммитов</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

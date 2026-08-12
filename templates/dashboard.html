@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}Дашборд — ForWay{% endblock %}
+{% block page_title %}Дашборд{% endblock %}
+{% block topbar_actions %}
+<a href="{% url 'community_create' %}" class="btn btn-primary btn-sm">
+    <i class="fas fa-plus"></i> Новое сообщество
+</a>
+{% if is_admin %}
+<a href="{% url 'admin_dashboard' %}" class="btn btn-warning btn-sm">
+    <i class="fas fa-crown"></i> Админ-панель
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon purple"><i class="fas fa-users"></i></div>
+        <div>
+            <div class="stat-value">{{ communities_count }}</div>
+            <div class="stat-label">Сообществ</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-tasks"></i></div>
+        <div>
+            <div class="stat-value">{{ total_tasks }}</div>
+            <div class="stat-label">Всего задач</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+        <div>
+            <div class="stat-value">{{ done_tasks }}</div>
+            <div class="stat-label">Выполнено задач</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon yellow"><i class="fas fa-calendar-check"></i></div>
+        <div>
+            <div class="stat-value">{{ upcoming_events|length }}</div>
+            <div class="stat-label">Предстоящих событий</div>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <!-- Мои задачи -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Мои активные задачи</div>
+            <a href="{% url 'communities_list' %}" class="btn btn-secondary btn-sm">Все</a>
+        </div>
+        {% if my_tasks %}
+        <div style="display:flex;flex-direction:column;gap:10px;">
+            {% for task in my_tasks %}
+            <div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg-secondary);border-radius:var(--radius-md);border:3px solid var(--border);box-shadow:2px 2px 0px 0px var(--border);border-left:5px solid {% if task.priority == 'high' %}var(--danger){% elif task.priority == 'medium' %}var(--warning){% else %}var(--primary){% endif %};">
+                <div style="flex:1;">
+                    <div style="font-size:0.875rem;font-weight:700;">{{ task.title }}</div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);font-weight:600;margin-top:2px;">{{ task.project.name }} · {{ task.project.community.name }}</div>
+                </div>
+                <span class="badge badge-{{ task.status }}">
+                    {% if task.status == 'todo' %}To Do{% elif task.status == 'in_progress' %}В работе{% else %}Готово{% endif %}
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📋</div>
+            <div class="empty-state-title">Нет активных задач</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Предстоящие события -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Предстоящие события</div>
+            <a href="{% url 'events_list' %}" class="btn btn-secondary btn-sm">Все</a>
+        </div>
+        {% if upcoming_events %}
+        <div style="display:flex;flex-direction:column;gap:10px;">
+            {% for event in upcoming_events %}
+            <div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg-secondary);border-radius:var(--radius-md);border:3px solid var(--border);box-shadow:2px 2px 0px 0px var(--border);">
+                <div style="width:48px;height:48px;background:var(--accent);border:3px solid var(--border);border-radius:var(--radius-md);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;box-shadow:2px 2px 0px 0px var(--border);">
+                    <span style="font-size:1rem;font-weight:900;color:var(--text-main);line-height:1;">{{ event.date_time|date:"d" }}</span>
+                    <span style="font-size:0.6rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;">{{ event.date_time|date:"M" }}</span>
+                </div>
+                <div style="flex:1;">
+                    <div style="font-size:0.875rem;font-weight:700;">{{ event.title }}</div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">{{ event.community.name }}{% if event.location %} · {{ event.location }}{% endif %}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📅</div>
+            <div class="empty-state-title">Нет предстоящих событий</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Сообщества -->
+<div class="card" style="margin-top:20px;">
+    <div class="card-header">
+        <div class="card-title">Мои сообщества</div>
+        <a href="{% url 'community_create' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Создать</a>
+    </div>
+    {% if communities %}
+    <div class="grid-3">
+        {% for community in communities %}
+        <a href="{% url 'community_detail' community.pk %}" style="text-decoration:none;">
+            <div style="background:var(--bg-secondary);border:3px solid var(--border);border-radius:var(--radius-lg);padding:18px;transition:var(--transition);box-shadow:var(--shadow-hard);" onmouseover="this.style.transform='translate(-2px,-2px)';this.style.boxShadow='var(--shadow-hover)'" onmouseout="this.style.transform='translate(0,0)';this.style.boxShadow='var(--shadow-hard)'">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                    <div style="width:40px;height:40px;border-radius:var(--radius-md);background:var(--accent);border:3px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--text-main);font-size:1rem;transform:rotate(3deg);">{{ community.name|first|upper }}</div>
+                    <div style="font-size:0.875rem;font-weight:800;color:var(--text-main);">{{ community.name }}</div>
+                </div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:10px;font-weight:600;">{{ community.description|truncatechars:60 }}</div>
+                <div style="display:flex;gap:12px;">
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;"><i class="fas fa-users" style="margin-right:4px;"></i>{{ community.members.count }}</span>
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;"><i class="fas fa-project-diagram" style="margin-right:4px;"></i>{{ community.projects.count }}</span>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">👥</div>
+        <div class="empty-state-title">Вы не состоите ни в одном сообществе</div>
+        <div class="empty-state-description">Создайте первое сообщество</div>
+        <a href="{% url 'community_create' %}" class="btn btn-primary" style="margin-top:16px;"><i class="fas fa-plus"></i> Создать сообщество</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

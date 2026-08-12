@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ForWay{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ForWay — Нео-брутализм (YouGlide/Obsidian/GitHub inspired) */
+        :root {
+            /* Цвета нео-брутализма */
+            --primary: #2ECC71;
+            --primary-dark: #27AE60;
+            --secondary: #000000;
+            --accent: #BFFF00;
+            --danger: #FF4757;
+            --warning: #FFA502;
+
+            /* Фоны */
+            --bg-main: #F8FAF9;
+            --bg-card: #FFFFFF;
+            --bg-secondary: #F1F5F9;
+            --bg-tertiary: #E2E8F0;
+
+            /* Текст */
+            --text-main: #0A0A0A;
+            --text-muted: #64748B;
+            --text-light: #94A3B8;
+
+            /* Границы */
+            --border: #000000;
+            --border-light: #CBD5E1;
+
+            /* Тени — характерные для нео-брутализма */
+            --shadow-hard: 4px 4px 0px 0px #000000;
+            --shadow-hard-lg: 8px 8px 0px 0px #000000;
+            --shadow-hard-xl: 12px 12px 0px 0px #000000;
+            --shadow-hover: 6px 6px 0px 0px #000000;
+
+            /* Радиусы */
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+            --radius-xl: 24px;
+            --radius-full: 9999px;
+
+            /* Переходы */
+            --transition: all 0.2s ease;
+
+            /* Ширина sidebar */
+            --sidebar-w: 280px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { font-size: 16px; scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-w);
+            background: var(--bg-card);
+            border-right: 3px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            z-index: 100;
+        }
+        .sidebar-logo {
+            padding: 24px;
+            border-bottom: 3px solid var(--border);
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+        .sidebar-logo:hover { text-decoration: none; }
+        .sidebar-logo-icon {
+            width: 40px; height: 40px;
+            background: var(--accent);
+            border: 3px solid var(--border);
+            border-radius: var(--radius-md);
+            transform: rotate(6deg);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 900; color: var(--text-main);
+            font-size: 1.25rem;
+        }
+        .sidebar-logo-text {
+            font-size: 1.5rem; font-weight: 900;
+            color: var(--text-main); letter-spacing: -1px;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 16px 12px;
+            overflow-y: auto;
+        }
+        .nav-section-title {
+            font-size: 0.65rem; font-weight: 800;
+            color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.1em;
+            padding: 0 12px; margin-bottom: 8px;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; border-radius: var(--radius-md);
+            color: var(--text-muted); text-decoration: none;
+            font-size: 0.9rem; font-weight: 600;
+            transition: var(--transition);
+            margin-bottom: 4px;
+            border: 3px solid transparent;
+        }
+        .nav-item:hover {
+            background: var(--bg-secondary);
+            color: var(--text-main);
+            text-decoration: none;
+        }
+        .nav-item.active {
+            background: var(--accent);
+            color: var(--text-main);
+            font-weight: 800;
+            border: 3px solid var(--border);
+            box-shadow: var(--shadow-hard);
+        }
+
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 3px solid var(--border);
+            background: var(--bg-secondary);
+        }
+        .user-card {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px;
+            border-radius: var(--radius-md);
+            background: var(--bg-card);
+            border: 3px solid var(--border);
+            margin-bottom: 8px;
+        }
+        .user-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: var(--primary);
+            border: 3px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-size: 1.25rem; color: var(--text-main);
+            flex-shrink: 0;
+        }
+        .user-info { flex: 1; min-width: 0; }
+        .user-name {
+            font-size: 0.875rem; font-weight: 700;
+            color: var(--text-main);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .user-role { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
+        .logout-btn {
+            width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 10px 12px; font-size: 0.8rem; font-weight: 700;
+            color: var(--text-main); background: var(--bg-card);
+            border: 3px solid var(--border); border-radius: var(--radius-md);
+            cursor: pointer; transition: var(--transition);
+            text-transform: uppercase; text-decoration: none;
+        }
+        .logout-btn:hover {
+            background: var(--danger); color: #FFFFFF;
+            text-decoration: none;
+        }
+
+        /* Main content */
+        .main-content {
+            margin-left: var(--sidebar-w);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background: var(--bg-main);
+        }
+
+        /* Topbar */
+        .topbar {
+            height: 72px;
+            background: var(--bg-card);
+            border-bottom: 3px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 32px;
+            position: sticky; top: 0; z-index: 100;
+            box-shadow: var(--shadow-hard);
+        }
+        .topbar-title {
+            font-size: 1.5rem; font-weight: 900;
+            color: var(--text-main); letter-spacing: -0.02em;
+        }
+        .topbar-actions { display: flex; align-items: center; gap: 12px; }
+
+        /* Page content */
+        .page-content { padding: 32px; flex: 1; max-width: 1400px; }
+
+        /* Page Title */
+        .page-title {
+            font-size: 2rem; font-weight: 900;
+            margin-bottom: 32px; color: var(--text-main);
+            position: relative; display: inline-block;
+        }
+        .page-title::after {
+            content: '';
+            position: absolute; bottom: -8px; left: 0;
+            width: 60%; height: 4px;
+            background: var(--accent);
+            border: 2px solid var(--border);
+            border-radius: var(--radius-full);
+        }
+
+        /* Cards — Нео-брутализм */
+        .card {
+            background: var(--bg-card);
+            border: 3px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            box-shadow: var(--shadow-hard);
+            transition: var(--transition);
+        }
+        .card:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: var(--shadow-hover);
+        }
+        .card-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .card-title {
+            font-size: 0.875rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.05em;
+        }
+
+        /* Stats grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px; margin-bottom: 32px;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border: 3px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex; align-items: center; gap: 16px;
+            box-shadow: var(--shadow-hard);
+            transition: var(--transition);
+        }
+        .stat-card:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: var(--shadow-hover);
+        }
+        .stat-icon {
+            width: 48px; height: 48px; border-radius: var(--radius-md);
+            border: 3px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; flex-shrink: 0;
+        }
+        .stat-icon.purple { background: var(--accent); color: var(--text-main); }
+        .stat-icon.blue { background: var(--bg-secondary); color: var(--text-main); }
+        .stat-icon.green { background: var(--primary); color: var(--text-main); }
+        .stat-icon.yellow { background: var(--warning); color: var(--text-main); }
+        .stat-value { font-size: 2rem; font-weight: 900; line-height: 1; color: var(--text-main); }
+        .stat-label {
+            font-size: 0.65rem; font-weight: 800; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px;
+        }
+
+        /* Buttons — нео-брутализм */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px 24px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.875rem; font-weight: 700;
+            border: 3px solid var(--border);
+            border-radius: var(--radius-md);
+            cursor: pointer; transition: var(--transition);
+            text-transform: uppercase; letter-spacing: 0.05em;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .btn:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: var(--shadow-hard);
+            text-decoration: none;
+        }
+        .btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: none;
+        }
+        .btn-primary {
+            background: var(--primary); color: var(--text-main);
+            border-color: var(--border); box-shadow: var(--shadow-hard);
+        }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-accent {
+            background: var(--accent); color: var(--text-main);
+            border-color: var(--border); box-shadow: var(--shadow-hard);
+        }
+        .btn-secondary {
+            background: var(--bg-card); color: var(--text-main);
+            border-color: var(--border); box-shadow: var(--shadow-hard);
+        }
+        .btn-secondary:hover { background: var(--bg-secondary); }
+        .btn-danger {
+            background: var(--danger); color: #FFFFFF;
+            border-color: var(--border); box-shadow: var(--shadow-hard);
+        }
+        .btn-danger:hover { background: #E63946; }
+        .btn-ghost {
+            background: transparent; color: var(--text-main);
+            border-color: var(--border);
+        }
+        .btn-ghost:hover { background: var(--bg-secondary); }
+        .btn-sm { padding: 8px 16px; font-size: 0.75rem; }
+        .btn-lg { padding: 16px 32px; font-size: 1rem; }
+
+        /* Badges */
+        .badge {
+            display: inline-flex; align-items: center;
+            padding: 4px 12px;
+            font-size: 0.75rem; font-weight: 700;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-full);
+            text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        .badge-high { background: var(--danger); color: #FFFFFF; }
+        .badge-medium { background: var(--warning); color: var(--text-main); }
+        .badge-low { background: var(--primary); color: var(--text-main); }
+        .badge-todo { background: var(--bg-tertiary); color: var(--text-main); }
+        .badge-in_progress { background: #0ea5e9; color: #FFFFFF; }
+        .badge-done { background: var(--primary); color: var(--text-main); }
+
+        /* Forms */
+        .form-group { margin-bottom: 16px; }
+        .form-label {
+            display: block; font-size: 0.75rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.05em;
+            color: var(--text-muted); margin-bottom: 4px;
+        }
+        .form-control {
+            width: 100%; padding: 12px 16px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.875rem; font-weight: 600;
+            background: var(--bg-card);
+            border: 3px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text-main);
+            transition: var(--transition);
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(46, 204, 113, 0.2);
+        }
+        .form-control::placeholder { color: var(--text-light); }
+        select.form-control option { background: var(--bg-card); }
+        textarea.form-control { min-height: 120px; resize: vertical; }
+
+        /* Alerts */
+        .alert {
+            padding: 12px 16px; border-radius: var(--radius-md);
+            font-size: 0.875rem; font-weight: 600; margin-bottom: 16px;
+        }
+        .alert-error {
+            background: #FFE0E0; border: 3px solid var(--danger);
+            color: var(--danger);
+        }
+        .alert-success {
+            background: #E0FFE0; border: 3px solid var(--primary);
+            color: var(--primary-dark);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.7);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal {
+            background: var(--bg-card);
+            border: 4px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 32px; width: 100%; max-width: 520px;
+            max-height: 90vh; overflow-y: auto;
+            box-shadow: var(--shadow-hard-lg);
+            transform: scale(0.95); transition: transform 0.2s;
+        }
+        .modal-overlay.active .modal { transform: scale(1); }
+        .modal-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .modal-title { font-size: 1.25rem; font-weight: 900; }
+        .modal-close {
+            background: var(--bg-secondary); border: 3px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text-main); cursor: pointer;
+            width: 36px; height: 36px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; font-weight: 900;
+            transition: var(--transition);
+        }
+        .modal-close:hover {
+            background: var(--danger); color: #FFFFFF;
+        }
+
+        /* Table */
+        .table-wrap {
+            overflow-x: auto;
+            border: 3px solid var(--border);
+            border-radius: var(--radius-lg);
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            text-align: left; padding: 10px 14px;
+            font-size: 0.75rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.05em;
+            background: var(--bg-secondary);
+            border-bottom: 3px solid var(--border);
+        }
+        td {
+            padding: 12px 14px; font-size: 0.875rem;
+            border-bottom: 2px solid var(--border);
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: var(--bg-secondary); }
+
+        /* Grid layouts */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+        /* Kanban Board */
+        .kanban-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+        .kanban-col {
+            background: var(--bg-secondary);
+            border: 3px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            min-height: 400px;
+        }
+        .kanban-col-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 12px; padding-bottom: 8px;
+            border-bottom: 3px solid var(--border);
+        }
+        .kanban-col-title {
+            font-size: 0.875rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        .kanban-count {
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: var(--radius-full);
+            padding: 2px 10px;
+            font-size: 0.75rem; font-weight: 700;
+        }
+        .task-card {
+            background: var(--bg-card);
+            border: 3px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 3px 3px 0px 0px var(--border);
+        }
+        .task-card:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 5px 5px 0px 0px var(--border);
+        }
+        .task-card.priority-high { border-left: 5px solid var(--danger); }
+        .task-card.priority-medium { border-left: 5px solid var(--warning); }
+        .task-card.priority-low { border-left: 5px solid var(--primary); }
+        .task-card-title { font-size: 0.875rem; font-weight: 700; margin-bottom: 8px; }
+        .task-card-meta {
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .task-card-assignee { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
+
+        /* Chat */
+        .chat-container { display: flex; flex-direction: column; height: 500px; }
+        .chat-messages {
+            flex: 1; overflow-y: auto; padding: 16px;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .chat-msg { display: flex; gap: 10px; max-width: 80%; }
+        .chat-msg.mine { flex-direction: row-reverse; align-self: flex-end; }
+        .chat-msg-avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: var(--accent);
+            border: 3px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem; font-weight: 900; flex-shrink: 0;
+        }
+        .chat-msg-content {
+            background: var(--bg-secondary);
+            border: 3px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+            box-shadow: 2px 2px 0px 0px var(--border);
+        }
+        .chat-msg.mine .chat-msg-content { background: var(--accent); }
+        .chat-msg-sender { font-size: 0.7rem; font-weight: 800; color: var(--primary-dark); margin-bottom: 4px; }
+        .chat-msg-text { font-size: 0.875rem; font-weight: 500; }
+        .chat-msg-time { font-size: 0.65rem; color: var(--text-muted); margin-top: 4px; font-weight: 600; }
+        .chat-input-area {
+            padding: 16px;
+            border-top: 3px solid var(--border);
+            display: flex; gap: 10px; align-items: center;
+        }
+        .chat-input { flex: 1; }
+
+        /* Activity Tree */
+        .tree-node { margin-left: 20px; }
+        .tree-item {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 12px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: var(--transition);
+            margin-bottom: 4px;
+        }
+        .tree-item:hover { background: var(--bg-secondary); }
+        .tree-toggle { color: var(--text-muted); font-size: 12px; width: 16px; }
+        .tree-icon { font-size: 14px; }
+        .tree-label { font-size: 0.875rem; font-weight: 600; }
+        .tree-children { display: none; }
+        .tree-children.open { display: block; }
+
+        /* Scrollbar — нео-брутализм */
+        ::-webkit-scrollbar { width: 12px; }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border: 2px solid var(--border);
+            border-radius: var(--radius-full);
+        }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary-dark); }
+
+        /* Selection */
+        ::selection { background: var(--accent); color: var(--text-main); }
+
+        /* Animations */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-slide-up { animation: slideUp 0.5s ease forwards; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .main-content { margin-left: 0; }
+            .kanban-board { grid-template-columns: 1fr; }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+{% if user.is_authenticated %}
+<aside class="sidebar">
+    <a href="{% url 'dashboard' %}" class="sidebar-logo">
+        <div class="sidebar-logo-icon">F</div>
+        <div class="sidebar-logo-text">ForWay</div>
+    </a>
+    <nav class="sidebar-nav">
+        <div class="nav-section-title">Навигация</div>
+        <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+            <i class="fas fa-home"></i> Дашборд
+        </a>
+        <a href="{% url 'communities_list' %}" class="nav-item {% if 'communit' in request.resolver_match.url_name %}active{% endif %}">
+            <i class="fas fa-users"></i> Сообщества
+        </a>
+        <a href="{% url 'events_list' %}" class="nav-item {% if 'event' in request.resolver_match.url_name %}active{% endif %}">
+            <i class="fas fa-calendar-alt"></i> События
+        </a>
+        <div class="nav-section-title" style="margin-top:12px">Инструменты</div>
+        <a href="{% url 'activity_tree' %}" class="nav-item {% if request.resolver_match.url_name == 'activity_tree' %}active{% endif %}">
+            <i class="fas fa-sitemap"></i> Activity Tree
+        </a>
+        <a href="{% url 'analytics' %}" class="nav-item {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">
+            <i class="fas fa-chart-bar"></i> Аналитика
+        </a>
+        <div class="nav-section-title" style="margin-top:12px">Сообщество</div>
+        <a href="{% url 'community_settings' %}" class="nav-item {% if request.resolver_match.url_name == 'community_settings' %}active{% endif %}">
+            <i class="fas fa-cog"></i> Управление
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="user-card">
+            <div class="user-avatar">{{ user.username|first|upper }}</div>
+            <div class="user-info">
+                <div class="user-name">{{ user.username }}</div>
+                <div class="user-role">В сети</div>
+            </div>
+        </div>
+        <a href="{% url 'logout' %}" class="logout-btn">
+            <i class="fas fa-sign-out-alt"></i> Выйти
+        </a>
+    </div>
+</aside>
+<div class="main-content">
+    <header class="topbar">
+        <div class="topbar-title">{% block page_title %}ForWay{% endblock %}</div>
+        <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
+    </header>
+    <main class="page-content">
+        {% block content %}{% endblock %}
+    </main>
+</div>
+{% else %}
+<div style="flex:1">{% block auth_content %}{% endblock %}</div>
+{% endif %}
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+const CSRF_TOKEN = getCookie('csrftoken');
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

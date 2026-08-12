@@ -1,0 +1,35 @@
+{% extends 'admin/base.html' %}
+{% block admin_content %}
+<div>
+    <h1 style="font-size: 1.5rem; font-weight: 800; margin-bottom: 24px;">📅 Управление событиями</h1>
+    
+    <div style="background: var(--bg-card); border: 3px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-hard); overflow: hidden;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background: var(--bg-secondary); border-bottom: 2px solid var(--border);">
+                    <th style="padding: 12px 16px; text-align: left; font-weight: 700; font-size: 0.85rem;">Название</th>
+                    <th style="padding: 12px 16px; text-align: left; font-weight: 700; font-size: 0.85rem;">Сообщество</th>
+                    <th style="padding: 12px 16px; text-align: left; font-weight: 700; font-size: 0.85rem;">Дата и время</th>
+                    <th style="padding: 12px 16px; text-align: left; font-weight: 700; font-size: 0.85rem;">Место</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in events %}
+                <tr style="border-bottom: 1px solid var(--border);">
+                    <td style="padding: 12px 16px; font-weight: 700;">{{ event.title }}</td>
+                    <td style="padding: 12px 16px; color: var(--text-muted);">{{ event.community.name }}</td>
+                    <td style="padding: 12px 16px;">{{ event.date_time|date:"d.m.Y H:i" }}</td>
+                    <td style="padding: 12px 16px; color: var(--text-muted);">{{ event.location|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" style="padding: 40px; text-align: center; color: var(--text-muted);">
+                        События не найдены
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

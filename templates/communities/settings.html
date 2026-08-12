@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}Управление сообществом — ForWay{% endblock %}
+{% block page_title %}Управление сообществом{% endblock %}
+
+{% block content %}
+{% if community %}
+<div class="grid-2">
+    <!-- Информация о сообществе -->
+    <div>
+        <div class="card" style="margin-bottom:20px;">
+            <div class="card-header">
+                <div class="card-title">Информация</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+                <div style="width:64px;height:64px;border-radius:var(--radius-lg);background:var(--accent);border:3px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:900;color:var(--text-main);transform:rotate(3deg);box-shadow:var(--shadow-hard);">{{ community.name|first|upper }}</div>
+                <div>
+                    <div style="font-size:1.25rem;font-weight:900;">{{ community.name }}</div>
+                    <div style="font-size:0.875rem;color:var(--text-muted);font-weight:600;">{{ community.description }}</div>
+                </div>
+            </div>
+            <div style="display:flex;gap:16px;">
+                <div style="flex:1;padding:12px;background:var(--bg-secondary);border:2px solid var(--border);border-radius:var(--radius-md);text-align:center;">
+                    <div style="font-size:1.5rem;font-weight:900;">{{ members.count }}</div>
+                    <div style="font-size:0.65rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;">Участников</div>
+                </div>
+                <div style="flex:1;padding:12px;background:var(--bg-secondary);border:2px solid var(--border);border-radius:var(--radius-md);text-align:center;">
+                    <div style="font-size:1.5rem;font-weight:900;">{{ community.projects.count }}</div>
+                    <div style="font-size:0.65rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;">Проектов</div>
+                </div>
+            </div>
+        </div>
+
+        {% if is_owner %}
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Пригласить участника</div>
+            </div>
+            <div style="padding:16px;background:var(--bg-secondary);border:2px solid var(--border);border-radius:var(--radius-md);">
+                <div style="font-size:0.875rem;color:var(--text-muted);font-weight:600;margin-bottom:8px;">Ссылка для приглашения:</div>
+                <div style="display:flex;gap:8px;">
+                    <input type="text" class="form-control" value="{{ request.build_absolute_uri|cut:'community-settings' }}communities/{{ community.pk }}/join/" id="inviteLink" readonly>
+                    <button class="btn btn-primary btn-sm" onclick="document.getElementById('inviteLink').select();document.execCommand('copy');this.textContent='Скопировано!';setTimeout(()=>this.innerHTML='<i class=\\'fas fa-copy\\'></i> Копировать',2000);"><i class="fas fa-copy"></i> Копировать</button>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Участники -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Участники ({{ members.count }})</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+            {% for member in members %}
+            <div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg-secondary);border:2px solid var(--border);border-radius:var(--radius-md);">
+                <div style="width:40px;height:40px;border-radius:50%;background:{% if member == community.owner %}var(--accent){% else %}var(--primary){% endif %};border:3px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.875rem;font-weight:900;color:var(--text-main);flex-shrink:0;">{{ member.username|first|upper }}</div>
+                <div style="flex:1;">
+                    <div style="font-size:0.875rem;font-weight:700;">{{ member.username }}</div>
+                    <div style="font-size:0.7rem;color:var(--text-muted);font-weight:600;">
+                        {% if member == community.owner %}👑 Владелец{% elif member == request.user %}Вы{% else %}Участник{% endif %}
+                    </div>
+                </div>
+                {% if is_owner and member != community.owner %}
+                <button class="btn btn-danger btn-sm" onclick="removeMember({{ member.id }}, '{{ member.username }}')"><i class="fas fa-times"></i></button>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-state-icon">⚙️</div>
+    <div class="empty-state-title">Нет сообщества</div>
+    <div class="empty-state-description">Создайте сообщество или вступите в существующее</div>
+    <a href="{% url 'communities_list' %}" class="btn btn-primary" style="margin-top:16px;"><i class="fas fa-users"></i> К сообществам</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function removeMember(memberId, username) {
+    if (!confirm(`Удалить ${username} из сообщества?`)) return;
+    fetch(`/community/{{ community.pk }}/remove-member/${memberId}/`, {
+        method: 'POST',
+        headers: {'X-CSRFToken': CSRF_TOKEN},
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) location.reload();
+        else alert(data.error || 'Ошибка');
+    });
+}
+</script>
+{% endblock %}
