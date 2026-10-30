@@ -21,9 +21,16 @@ static_collected/
 # Media (загруженные пользователями файлы)
 media/
 
+# Node / frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+*.local
+
 # Environment
 .env
 .env.local
+backend/.env
 
 # IDE
 .idea/
@@ -37,4 +44,5 @@ Thumbs.db
 
 # Временные/мусорные файлы
 Новая папка.zip
+docs.zip
 1234/

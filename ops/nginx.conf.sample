@@ -1,0 +1,46 @@
+# Пример публикации ForWay на собственном домене (ТЗ §4.1.5, эксплуатация).
+# Инструкция:
+#   1. Замените __DOMAIN__ на свой домен (например, forway.example.com).
+#   2. Убедитесь, что run.sh запущен (uvicorn слушает 127.0.0.1:8000).
+#   3. Скопируйте файл в конфигурацию nginx: /etc/nginx/sites-available/forway -> symlink в sites-enabled.
+#   4. HTTPS (рекомендуется): certbot --nginx -d __DOMAIN__
+#      После certbot обновите CORS_ORIGINS в backend/.env (https://__DOMAIN__) и перезапустите сервер.
+#   5. Проверка: curl -I http://__DOMAIN__/api/health
+
+upstream forway_backend {
+    server 127.0.0.1:8000;
+}
+
+server {
+    listen 80;
+    server_name __DOMAIN__ www.__DOMAIN__;
+
+    # Лимит размера тела запроса (экспорт/импорт файлов)
+    client_max_body_size 20m;
+
+    location / {
+        proxy_pass http://forway_backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
+}
+
+# После certbot появится блок примерно такого вида (443/ssl):
+#
+# server {
+#     listen 443 ssl;
+#     server_name __DOMAIN__;
+#     ssl_certificate     /etc/letsencrypt/live/__DOMAIN__/fullchain.pem;
+#     ssl_certificate_key /etc/letsencrypt/live/__DOMAIN__/privkey.pem;
+#     location / {
+#         proxy_pass http://forway_backend;
+#         proxy_set_header Host $host;
+#         proxy_set_header X-Real-IP $remote_addr;
+#         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#         proxy_set_header X-Forwarded-Proto $scheme;
+#     }
+# }
