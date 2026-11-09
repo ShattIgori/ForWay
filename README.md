@@ -30,13 +30,6 @@ cd frontend && npm install && npm run build                 # фронт
 cd backend && .venv/Scripts/python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-## Публикация на своём домене
-
-1. **DNS**: A-запись домена → IP сервера.
-2. **Конфиг**: в `backend/.env` подставьте `DOMAIN=ваш-домен.ru` (CORS подхватится автоматически; после выпуска сертификата добавьте `https://ваш-домен` в `CORS_ORIGINS`).
-3. **Запуск**: `bash run.sh` (слушает `0.0.0.0:8000`) — для проверки можно сразу `http://ваш-домен:8000`.
-4. **Nginx + HTTPS** (рекомендуется): заготовка `ops/nginx.conf.sample` (плейсхолдер `__DOMAIN__`, прокси на 127.0.0.1:8000), TLS — `certbot --nginx -d ваш-домен`, затем перезапуск.
-
 ## Разработка
 
 ```bash
